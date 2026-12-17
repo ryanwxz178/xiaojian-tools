@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="description" content="输入球友名单，生成羽毛球双打轮转表，按计划上场时长分摊场租和用球费，下载对阵与分账明细。">
+  <title>羽毛球轮转分账 · 小件工坊</title>
+  <link rel="stylesheet" href="./tools.css">
+  <link rel="stylesheet" href="./court.css">
+  <script defer src="./court.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="./#image-compress" aria-label="回到小件工坊"><span aria-hidden="true" class="mark"><i></i></span>小件工坊</a>
+    <button id="privacy" type="button"><span class="led"></span>名单仅在本机处理<span class="info" aria-hidden="true">i</span></button>
+  </div></header>
+  <div class="wrap layout">
+    <nav aria-label="切换工具">
+      <h2>全部工具</h2>
+      <a href="./#image-compress"><i class="photo"></i>照片压缩</a>
+      <a href="./#csv-diff"><i class="sheet"></i>CSV 比对</a>
+      <a href="./#subtitle-shift"><i class="sub"></i>字幕校时</a>
+      <a href="./#color-contrast"><i class="colors"></i>色彩对比</a>
+      <a href="./#frame-check"><i class="frames"></i>异常帧检测</a>
+      <a href="./court.html" aria-current="page"><i class="court"></i>球费分账</a>
+    </nav>
+    <main>
+      <noscript>请启用 JavaScript 以在本机生成对阵和账单。</noscript>
+      <div class="heading">
+        <h1 id="title">羽毛球轮转分账</h1>
+        <button id="demo" type="button">试用样例 <span aria-hidden="true">↗</span></button>
+        <p>尽量让每个人打得一样久，轮换双打搭档，按上场时长分摊场租和球费。</p>
+      </div>
+      <form id="workbench" autocomplete="off" novalidate>
+        <div class="roster">
+          <div>
+            <div class="line">
+              <label for="names">球友昵称 <span id="people"></span></label>
+              <div><button type="button" id="numbered">按人数填入</button><button type="button" id="clear">清空名单</button></div>
+            </div>
+            <textarea id="names" maxlength="480" rows="2" placeholder="例如  小北 阿洛 夏天 青禾 云杉 小米" aria-describedby="hint" spellcheck="false"></textarea>
+            <p class="caption" id="hint">4 至 24 人，用空格、逗号或换行分隔</p>
+          </div>
+          <div class="pitch" aria-hidden="true"><i><b></b><b></b></i></div>
+        </div>
+        <fieldset id="inputs" aria-labelledby="title">
+          <label>场地数<span class="unit"><input id="courts" inputmode="numeric" value="1" maxlength="2"><b>片</b></span></label>
+          <label>计划轮数<span class="unit"><input id="count" inputmode="numeric" value="6" maxlength="2"><b>轮</b></span></label>
+          <label>每轮时长<span class="unit"><input id="minutes" inputmode="numeric" value="15" maxlength="2"><b>分钟</b></span></label>
+          <label>每片场地租金<span class="unit"><input id="hourly" inputmode="decimal" value="60" maxlength="7"><b>元 / 小时</b></span></label>
+          <label>用球数量<span class="unit"><input id="used" inputmode="numeric" value="3" maxlength="3"><b>只</b></span></label>
+          <label>单球价格<span class="unit"><input id="unit" inputmode="decimal" value="8" maxlength="7"><b>元 / 只</b></span></label>
+        </fieldset>
+        <div id="notice" class="error" role="alert" hidden></div>
+        <div class="controls">
+          <p id="estimate" aria-live="polite"></p>
+          <button class="primary run" type="submit">生成对阵与账单</button>
+        </div>
+        <section id="result" aria-label="对阵与分账结果" hidden tabindex="-1">
+          <div class="download"><div><strong id="summary"></strong><p class="caption" id="breakdown"></p></div>
+            <a id="save" download="羽毛球对阵与账单.txt" class="primary">下载文本</a>
+          </div>
+          <div class="views" role="group" aria-label="切换结果">
+            <button type="button" aria-pressed="true" aria-controls="rounds">对阵表</button>
+            <button type="button" aria-pressed="false" aria-controls="bills">分账明细</button>
+          </div>
+          <div id="rounds"></div>
+          <div id="bills" hidden></div>
+        </section>
+      </form>
+      <details><summary>怎么安排轮休和分账？</summary>
+        <p>每片场地同时上场 4 人。先安排上场次数少、等待时间长的人，再尽量减少重复搭档和对手。每轮等长，最多 40 轮，总时长不超过 12 小时。</p>
+        <p>场租按场地数和总时长计算。场租和球费分别按每人计划上场分钟数分摊，不满一分的余数从大到小补齐。临时离场、加时或额外费用需要另行核对。</p>
+      </details>
+    </main>
+  </div>
+  <dialog id="auto" aria-labelledby="auto-title">
+    <form method="dialog">
+      <h2 id="auto-title">按人数填入编号</h2>
+      <p>从「球友01」开始依次编号，替换当前名单。填入后仍可修改昵称。</p>
+      <label for="players">球友人数</label>
+      <span class="unit"><input id="players" type="number" min="4" max="24" step="1" inputmode="numeric" required value="6"><b>4 至 24 人</b></span>
+      <div class="line"><button type="button" id="cancel">取消</button><button type="submit" class="primary">填入编号</button></div>
+    </form>
+  </dialog>
+  <dialog id="about" aria-labelledby="about-title">
+    <h2 id="about-title">名单留在你的设备上</h2>
+    <p>所有对阵和费用都在浏览器里计算。工具不会上传昵称、费用或结果。</p>
+    <p>下载的文本包含球友昵称和账单，分享前请先核对。</p>
+    <form method="dialog"><button class="primary">知道了</button></form>
+  </dialog>
+</body>
+</html>
